@@ -4,6 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import App from './App.jsx';
 import Login from './pages/Login.jsx';
 import Products from './pages/Products.jsx';
+import Orders from './pages/Orders.jsx';
+import Payments from './pages/Payments.jsx';
 import CreateProduct from './pages/CreateProduct.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
@@ -49,6 +51,22 @@ createRoot(document.getElementById('root')).render(
                 <AdminRoute>
                   <CreateProduct />
                 </AdminRoute>
+              }
+            />
+            <Route
+              path="orders"
+              element={
+                <ProtectedRoute>
+                  <Orders />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="payments"
+              element={
+                <ProtectedRoute>
+                  <Payments />
+                </ProtectedRoute>
               }
             />
             <Route

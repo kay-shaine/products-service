@@ -67,15 +67,55 @@ services:
       EventBus__Username: "products"
       EventBus__Password: "products-dev-password"
 
+  orders-api:
+    build:
+      context: .
+      dockerfile: src/Orders.Api/Dockerfile
+    container_name: orders-api
+    depends_on:
+      - rabbitmq
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Jwt__Secret: "container-development-secret-key-change-in-production-32chars"
+      EventBus__Provider: "RabbitMQ"
+      EventBus__HostName: "rabbitmq"
+      EventBus__Username: "products"
+      EventBus__Password: "products-dev-password"
+    ports:
+      - "5180:8080"
+
+  payments-api:
+    build:
+      context: .
+      dockerfile: src/Payments.Api/Dockerfile
+    container_name: payments-api
+    depends_on:
+      - rabbitmq
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      Jwt__Secret: "container-development-secret-key-change-in-production-32chars"
+      EventBus__Provider: "RabbitMQ"
+      EventBus__HostName: "rabbitmq"
+      EventBus__Username: "products"
+      EventBus__Password: "products-dev-password"
+    ports:
+      - "5190:8080"
+
   products-ui:
     build:
       context: ./frontend/products-ui
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: "http://localhost:5170"
+        VITE_ORDERS_API_BASE_URL: "http://localhost:5180"
+        VITE_PAYMENTS_API_BASE_URL: "http://localhost:5190"
     container_name: products-ui
     depends_on:
       - products-api
+      - orders-api
+      - payments-api
     ports:
       - "8080:80"
 

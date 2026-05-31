@@ -15,7 +15,7 @@ The Products backend follows Clean Architecture:
 
 Controllers remain thin and delegate product and authentication behavior to application services. Infrastructure depends inward on application and domain contracts, while API composes the system with dependency injection.
 
-The distributed target architecture is event-driven. Products owns product catalog data, writes integration events to an outbox table, and publishes those events to a broker. Downstream services such as Orders, Payments, and Notifications subscribe independently, so they do not need synchronous coupling to the Products API.
+The distributed architecture is event-driven. Products owns product catalog data, Orders owns order workflow, and Payments owns payment authorization and settlement. Products writes integration events to an outbox table and publishes those events to a broker. Downstream services subscribe independently, so they do not need synchronous coupling to the Products API.
 
 ```mermaid
 flowchart LR
@@ -45,10 +45,14 @@ Current integration events:
 - `products.product-created.v1`
 - `products.product-updated.v1`
 - `products.product-deleted.v1`
+- `order.created`
+- `order.status.changed`
+- `payment.created`
+- `payment.status.changed`
 
 The local `LoggingEventBus` records published messages in application logs. It is intentionally behind an `IEventBus` abstraction so RabbitMQ, Azure Service Bus, Kafka, or another broker can replace it without changing product business logic.
 
-RabbitMQ support is now implemented through `RabbitMqEventBus`. The sample `Orders.Worker` service subscribes to `products.events` and consumes product lifecycle events as a downstream microservice component.
+RabbitMQ support is now implemented through `RabbitMqEventBus`. The sample `Orders.Worker` service subscribes to `products.events` and consumes product lifecycle events as a downstream microservice component. `Orders.Api` and `Payments.Api` publish their own lifecycle events when `EventBus:Provider` is set to `RabbitMQ`.
 
 OpenTelemetry support is available for traces and metrics. The Docker Compose stack includes an OpenTelemetry Collector, and the Products API can export telemetry to any OTLP-compatible backend.
 
@@ -61,6 +65,20 @@ dotnet run --project src/Products.Api
 ```
 
 Swagger UI is available at the API root path shown by `dotnet run`. For the local setup used by the frontend, it is usually `http://localhost:5170/swagger`.
+
+Run the additional service APIs:
+
+```powershell
+dotnet run --project src/Orders.Api --urls http://localhost:5180
+dotnet run --project src/Payments.Api --urls http://localhost:5190
+```
+
+Additional Swagger URLs:
+
+```text
+Orders API: http://localhost:5180/swagger
+Payments API: http://localhost:5190/swagger
+```
 
 The API automatically applies migrations and seeds data during startup.
 
@@ -134,6 +152,8 @@ Container URLs:
 ```text
 Frontend: http://localhost:8080
 Products API: http://localhost:5170/swagger
+Orders API: http://localhost:5180/swagger
+Payments API: http://localhost:5190/swagger
 RabbitMQ UI: http://localhost:15672
 OTLP gRPC: http://localhost:4317
 OTLP HTTP: http://localhost:4318
@@ -148,7 +168,15 @@ npm install
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` if your backend runs on a different URL.
+Frontend API base URLs:
+
+```text
+VITE_API_BASE_URL=http://localhost:5170
+VITE_ORDERS_API_BASE_URL=http://localhost:5180
+VITE_PAYMENTS_API_BASE_URL=http://localhost:5190
+```
+
+Set these values if any backend service runs on a different URL.
 
 ## Running Tests
 
@@ -195,6 +223,14 @@ Authentication security includes hashed passwords, role claims, access tokens, r
 - `GET /api/products/colour/Red`
 - `PUT /api/products/{id}`
 - `DELETE /api/products/{id}`
+- `GET /api/orders`
+- `GET /api/orders/{id}`
+- `POST /api/orders`
+- `PATCH /api/orders/{id}/status`
+- `GET /api/payments`
+- `GET /api/payments/{id}`
+- `POST /api/payments`
+- `PATCH /api/payments/{id}/status`
 
 ## Design Decisions
 
@@ -211,11 +247,12 @@ Authentication security includes hashed passwords, role claims, access tokens, r
 - Product deletes are soft deletes, so normal catalog reads hide deleted records while preserving operational history.
 - Audit logs capture product lifecycle events and authentication/security events, with an admin-only query API.
 - Product lifecycle changes write integration events to `OutboxMessages`; a hosted outbox publisher processes pending messages for broker delivery.
-- Docker Compose runs the frontend, Products API, SQL Server, RabbitMQ, OpenTelemetry Collector, and Orders consumer as a distributed local stack.
+- Docker Compose runs the frontend, Products API, Orders API, Payments API, SQL Server, RabbitMQ, OpenTelemetry Collector, and Orders consumer as a distributed local stack.
 
 ## Implemented Enhancements
 
 - Managed-secret readiness through environment variables, .NET user secrets, and optional Azure Key Vault.
 - RabbitMQ broker publishing through `RabbitMqEventBus`.
 - OpenTelemetry tracing and metrics with OTLP export.
-- Containerized backend, frontend, SQL Server, RabbitMQ, OpenTelemetry Collector, and Orders worker.
+- Containerized backend services, frontend, SQL Server, RabbitMQ, OpenTelemetry Collector, and Orders worker.
+- Frontend Orders and Payments workspaces backed by standalone APIs.

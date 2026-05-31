@@ -485,9 +485,23 @@ tbody tr:hover {
   color: var(--amber);
 }
 
-.status-pill.out {
+.status-pill.out,
+.status-pill.failed {
   background: var(--red-bg);
   color: var(--red);
+}
+
+.status-pill.pending,
+.status-pill.authorized {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.status-pill.confirmed,
+.status-pill.fulfilled,
+.status-pill.settled {
+  background: var(--green-bg);
+  color: var(--green);
 }
 
 .error {
@@ -607,6 +621,23 @@ tbody tr:hover {
   grid-template-columns: minmax(0, 1fr) 360px;
 }
 
+.operations-layout {
+  align-items: start;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+
+.compact-form {
+  padding: 22px;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .full-span {
   grid-column: 1 / -1;
 }
@@ -714,6 +745,7 @@ tbody tr:hover {
 @media (max-width: 980px) {
   .auth-layout,
   .create-layout,
+  .operations-layout,
   .toolbar {
     grid-template-columns: 1fr;
   }
