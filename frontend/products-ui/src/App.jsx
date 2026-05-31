@@ -1,4 +1,4 @@
-import { Boxes, KeyRound, LogOut, PlusCircle, Search, ShieldCheck } from 'lucide-react';
+import { Banknote, Boxes, ClipboardList, KeyRound, LogOut, PlusCircle, Search, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from './state/AuthContext.jsx';
 
@@ -23,6 +23,14 @@ export default function App() {
             <NavLink to="/products" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
               <Search size={17} />
               <span>Catalog</span>
+            </NavLink>
+            <NavLink to="/orders" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+              <ClipboardList size={17} />
+              <span>Orders</span>
+            </NavLink>
+            <NavLink to="/payments" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
+              <Banknote size={17} />
+              <span>Payments</span>
             </NavLink>
             {isAdmin && (
               <NavLink to="/products/create" className={({ isActive }) => (isActive ? 'nav-link active' : 'nav-link')}>
