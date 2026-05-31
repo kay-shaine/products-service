@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.vs
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/logs
+api-server*.log
+frontend-server*.log

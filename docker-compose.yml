@@ -1,0 +1,84 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: products-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Products_dev_password123!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: products-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: products
+      RABBITMQ_DEFAULT_PASS: products-dev-password
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  otel-collector:
+    image: otel/opentelemetry-collector:0.114.0
+    container_name: products-otel-collector
+    command: ["--config=/etc/otel-collector-config.yml"]
+    volumes:
+      - ./observability/otel-collector-config.yml:/etc/otel-collector-config.yml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+
+  products-api:
+    build:
+      context: .
+      dockerfile: src/Products.Api/Dockerfile
+    container_name: products-api
+    depends_on:
+      - sqlserver
+      - rabbitmq
+      - otel-collector
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__ProductsDatabase: "Server=sqlserver,1433;Database=ProductsServiceDb;User Id=sa;Password=Products_dev_password123!;TrustServerCertificate=True;Encrypt=False;"
+      Jwt__Secret: "container-development-secret-key-change-in-production-32chars"
+      EventBus__Provider: "RabbitMQ"
+      EventBus__HostName: "rabbitmq"
+      EventBus__Username: "products"
+      EventBus__Password: "products-dev-password"
+      Observability__OpenTelemetry__Enabled: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector:4317"
+    ports:
+      - "5170:8080"
+
+  orders-worker:
+    build:
+      context: .
+      dockerfile: src/Orders.Worker/Dockerfile
+    container_name: orders-worker
+    depends_on:
+      - rabbitmq
+    environment:
+      EventBus__HostName: "rabbitmq"
+      EventBus__Username: "products"
+      EventBus__Password: "products-dev-password"
+
+  products-ui:
+    build:
+      context: ./frontend/products-ui
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: "http://localhost:5170"
+    container_name: products-ui
+    depends_on:
+      - products-api
+    ports:
+      - "8080:80"
+
+volumes:
+  sqlserver_data:
+  rabbitmq_data:

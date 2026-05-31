@@ -1,0 +1,13 @@
+bin/
+obj/
+logs/
+*.log
+products.db
+products.db-shm
+products.db-wal
+frontend/products-ui/node_modules/
+frontend/products-ui/dist/
+.vs/
+.idea/
+.vscode/
+*.csproj.user
